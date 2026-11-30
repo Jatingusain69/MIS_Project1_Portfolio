@@ -1,0 +1,37 @@
+-- Power BI measures for Project 1 (paste via New measure on migration_tracker)
+-- Model: migration_tracker[Partner_ID] -> partner_master[Partner_ID] (many-to-one)
+
+Total Circuits = COUNTROWS(migration_tracker)
+
+Completed Circuits = CALCULATE(COUNTROWS(migration_tracker), migration_tracker[Status] = "Completed")
+
+Open Circuits = CALCULATE(COUNTROWS(migration_tracker), migration_tracker[Status] <> "Completed")
+
+Completion % = DIVIDE([Completed Circuits], [Total Circuits], 0)
+
+Report Date = DATE(2026, 12, 1)
+
+Overdue Circuits = CALCULATE([Open Circuits], migration_tracker[Target_Completion_Date] < [Report Date])
+
+Breached Circuits =
+[Overdue Circuits]
++ CALCULATE(
+    COUNTROWS(migration_tracker),
+    FILTER(
+        migration_tracker,
+        migration_tracker[Status] = "Completed"
+        && migration_tracker[Actual_Completion_Date] > migration_tracker[Target_Completion_Date]
+    )
+)
+
+Total Timesheet Hours = SUM(migration_tracker[Timesheet_Hours])
+
+Pending Signoffs = CALCULATE(COUNTROWS(migration_tracker), migration_tracker[Milestone_Signoff] = "Pending")
+
+-- Calculated column (New column on migration_tracker), not a measure:
+-- Days Overdue =
+-- IF(
+--     migration_tracker[Status] <> "Completed"
+--         && migration_tracker[Target_Completion_Date] < DATE(2026, 12, 1),
+--     DATEDIFF(migration_tracker[Target_Completion_Date], DATE(2026, 12, 1), DAY)
+-- )
